@@ -1,170 +1,142 @@
-* {
-    box-sizing: border-box;
-}
+const URL = "https://vyfncpcxqfcusdympvej.supabase.co";
+const KEY = "sb_publishable_D63BdC1J4LS6sqr48Li58g_n2L_wnZp";
 
-body {
-    margin: 0;
-    font-family: Arial, Helvetica, sans-serif;
-    background: #f3f4f6;
-    color: #222;
-}
+// CADASTRAR PRODUTO NO SUPABASE
+document.getElementById("formProduto").addEventListener("submit", salvar);
 
-.container {
-    width: min(1100px, 92%);
-    margin: 0 auto;
-    padding: 32px 0;
-}
+async function salvar(evento) {
+    evento.preventDefault();
 
-.topo {
-    margin-bottom: 28px;
-}
+    const nome = document.getElementById("nome").value.trim();
+    const preco = document.getElementById("preco").value;
+    const descricao = document.getElementById("descricao").value.trim();
+    const imagem = document.getElementById("imagem").value.trim();
+    const mensagem = document.getElementById("mensagem");
+    const botao = document.getElementById("btnSalvar");
 
-.topo h1 {
-    margin-bottom: 8px;
-}
+    if (!nome || preco === "" || Number(preco) < 0) {
+        mensagem.textContent = "Informe o nome e um preço válido.";
+        return;
+    }
 
-.topo p {
-    margin-top: 0;
-    color: #666;
-}
+    // Os nomes abaixo correspondem às colunas da tabela public.produtos:
+    // nome, preco, descricao e imagem.
+    const novoProduto = {
+        nome: nome,
+        preco: Number(preco),
+        descricao: descricao || null,
+        imagem: imagem || null
+    };
 
-/* FORMULÁRIO DE CADASTRO */
-.formulario {
-    padding: 22px;
-    margin-bottom: 32px;
-    background: #fff;
-    border-radius: 12px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
-}
+    botao.disabled = true;
+    botao.textContent = "Salvando...";
+    mensagem.textContent = "";
 
-.formulario h2,
-.secao-produtos h2 {
-    margin-top: 0;
-}
+    try {
+        const resposta = await fetch(URL + "/rest/v1/produtos", {
+            method: "POST",
+            headers: {
+                "apikey": KEY,
+                "Authorization": "Bearer " + KEY,
+                "Content-Type": "application/json",
+                "Prefer": "return=representation"
+            },
+            body: JSON.stringify(novoProduto)
+        });
 
-#formProduto {
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-    max-width: 520px;
-}
+        if (!resposta.ok) {
+            const erro = await resposta.text();
+            throw new Error(erro || "Erro ao cadastrar produto.");
+        }
 
-#formProduto label {
-    margin-top: 8px;
-    font-weight: bold;
-    font-size: 14px;
-}
-
-#formProduto input,
-#formProduto textarea {
-    width: 100%;
-    padding: 12px;
-    border: 1px solid #ccc;
-    border-radius: 7px;
-    font: inherit;
-}
-
-#formProduto textarea {
-    resize: vertical;
-}
-
-#formProduto button {
-    margin-top: 12px;
-    padding: 12px 18px;
-    border: 0;
-    border-radius: 7px;
-    background: #2563eb;
-    color: #fff;
-    font-size: 15px;
-    cursor: pointer;
-}
-
-#formProduto button:hover {
-    background: #1d4ed8;
-}
-
-#formProduto button:disabled {
-    opacity: 0.6;
-    cursor: wait;
-}
-
-#mensagem {
-    margin-bottom: 0;
-    color: #2563eb;
-}
-
-/* FLEXBOX: cards lado a lado, com quebra automática de linha */
-.produtos-container {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 20px;
-    align-items: stretch;
-}
-
-.produto-card {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 220px;
-    max-width: 320px;
-    overflow: hidden;
-    background: #fff;
-    border: 1px solid #e5e7eb;
-    border-radius: 12px;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.produto-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 7px 18px rgba(0, 0, 0, 0.10);
-}
-
-.produto-imagem {
-    width: 100%;
-    height: 190px;
-    object-fit: cover;
-    background: #eee;
-}
-
-.produto-conteudo {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    padding: 18px;
-}
-
-.produto-id {
-    color: #777;
-    font-size: 12px;
-    margin-bottom: 10px;
-}
-
-.produto-nome {
-    margin: 0 0 10px;
-    font-size: 20px;
-}
-
-.produto-descricao {
-    flex: 1;
-    margin: 0 0 16px;
-    color: #666;
-    line-height: 1.5;
-}
-
-.produto-preco {
-    margin: 0;
-    color: #15803d;
-    font-size: 18px;
-    font-weight: bold;
-}
-
-.estado-lista {
-    color: #666;
-}
-
-@media (max-width: 600px) {
-    .produto-card {
-        max-width: none;
-        flex-basis: 100%;
+        mensagem.textContent = "Produto cadastrado com sucesso!";
+        document.getElementById("formProduto").reset();
+        await listarProdutos();
+    } catch (erro) {
+        mensagem.textContent = "Não foi possível cadastrar o produto. Verifique os dados e as permissões do Supabase.";
+        console.error("Erro ao salvar produto:", erro);
+    } finally {
+        botao.disabled = false;
+        botao.textContent = "Salvar produto";
     }
 }
+
+// CRIAR UM CARD PARA CADA PRODUTO
+function criarCard(produto) {
+    const card = document.createElement("article");
+    card.className = "produto-card";
+
+    if (produto.imagem) {
+        const imagem = document.createElement("img");
+        imagem.className = "produto-imagem";
+        imagem.src = produto.imagem;
+        imagem.alt = produto.nome || "Imagem do produto";
+        imagem.loading = "lazy";
+        imagem.onerror = () => {
+            imagem.remove();
+        };
+        card.appendChild(imagem);
+    }
+
+    const conteudo = document.createElement("div");
+    conteudo.className = "produto-conteudo";
+
+    const identificacao = document.createElement("span");
+    identificacao.className = "produto-id";
+    identificacao.textContent = `Produto #${produto.id}`;
+
+    const nome = document.createElement("h3");
+    nome.className = "produto-nome";
+    nome.textContent = produto.nome || "Produto sem nome";
+
+    const descricao = document.createElement("p");
+    descricao.className = "produto-descricao";
+    descricao.textContent = produto.descricao || "Sem descrição cadastrada.";
+
+    const preco = document.createElement("p");
+    preco.className = "produto-preco";
+    const valor = Number(produto.preco);
+    preco.textContent = produto.preco !== null && produto.preco !== undefined && produto.preco !== ""
+        ? valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+        : "Preço não informado";
+
+    conteudo.append(identificacao, nome, descricao, preco);
+    card.appendChild(conteudo);
+    return card;
+}
+
+// LISTAR PRODUTOS DO SUPABASE
+async function listarProdutos() {
+    const lista = document.getElementById("lista");
+    lista.innerHTML = '<p class="estado-lista">Carregando produtos...</p>';
+
+    try {
+        const resposta = await fetch(URL + "/rest/v1/produtos?select=*&order=id.desc", {
+            method: "GET",
+            headers: {
+                "apikey": KEY,
+                "Authorization": "Bearer " + KEY
+            }
+        });
+
+        if (!resposta.ok) {
+            throw new Error("Erro ao buscar produtos: " + resposta.status);
+        }
+
+        const produtos = await resposta.json();
+        lista.innerHTML = "";
+
+        if (produtos.length === 0) {
+            lista.innerHTML = '<p class="estado-lista">Nenhum produto cadastrado ainda.</p>';
+            return;
+        }
+
+        produtos.forEach(produto => lista.appendChild(criarCard(produto)));
+    } catch (erro) {
+        lista.innerHTML = '<p class="estado-lista">Não foi possível carregar os produtos.</p>';
+        console.error(erro);
+    }
+}
+
+// CARREGAR PRODUTOS QUANDO A PÁGINA ABRIR
+listarProdutos();
